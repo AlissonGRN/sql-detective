@@ -97,7 +97,7 @@ function getConsultedTables(step: InvestigationStepConfig, query: string) {
 
 function checkRequiredKeywords(keywords: string[] | undefined, query: string) {
   for (const keyword of keywords ?? []) {
-    const pattern = new RegExp(\`\\b\${escapeRegExp(keyword)}\\b\`, 'i')
+    const pattern = new RegExp(`\\b${escapeRegExp(keyword)}\\b`, 'i')
 
     if (!pattern.test(query)) {
       return `Use o bloco ${keyword.toUpperCase()} para praticar o conceito desta etapa.`
