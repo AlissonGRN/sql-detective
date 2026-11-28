@@ -13,9 +13,12 @@ export function evaluateInvestigationQuery(
   result: SqlQueryResult,
 ): InvestigationFeedback {
   const sql = normalizeQuery(query)
-  const consultedTables = getConsultedTables(step, sql)
+  const queryTables = getQueryTables(sql)
+  const consultedTables = step.requiredTables.filter(
+    table => queryTables.includes(table.toLowerCase()),
+  )
   const missingTables = step.requiredTables.filter(
-    table => !consultedTables.includes(table.toLowerCase()),
+    table => !queryTables.includes(table.toLowerCase()),
   )
 
   if (missingTables.length > 0) {
