@@ -90,12 +90,9 @@ function normalizeQuery(query: string) {
   return query.replace(/[\n\r]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function getConsultedTables(step: InvestigationStepConfig, query: string) {
+function getQueryTables(query: string) {
   const matches = query.matchAll(/\b(?:FROM|JOIN)\s+([a-zA-Z_]\w*)/gi)
-  const queryTables = [...matches].map(match => match[1].toLowerCase())
-
-  return step.requiredTables
-    .filter(table => queryTables.includes(table.toLowerCase()))
+  return [...matches].map(match => match[1].toLowerCase())
 }
 
 function checkRequiredKeywords(keywords: string[] | undefined, query: string) {
