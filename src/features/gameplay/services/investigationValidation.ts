@@ -93,7 +93,6 @@ function getConsultedTables(step: InvestigationStepConfig, query: string) {
 
   return step.requiredTables
     .filter(table => queryTables.includes(table.toLowerCase()))
-    .map(table => table.toLowerCase())
 }
 
 function checkRequiredKeywords(keywords: string[] | undefined, query: string) {
