@@ -65,11 +65,9 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
   const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null)
 
   const { database, isLoading: isDatabaseLoading, error: databaseError } = useScenarioDatabase(scenario)
-  const { currentStep, currentStepIndex, registerSuccessfulQuery } = useInvestigationProgress({
-    scenarioId: scenario.id,
-    guide: gameCase.gameplay.guide,
-    tableNames: scenario.tables.map(table => table.name),
-  })
+  const { currentStep, currentStepIndex, registerSuccessfulQuery } = useInvestigationProgress(
+    gameCase.gameplay.guide,
+  )
 
   const canAccuse = currentStep?.id === 'accusation'
   const suspectsTable = scenario.tables.find(table => table.name === 'suspects')
