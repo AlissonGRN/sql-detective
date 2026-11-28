@@ -1,225 +1,93 @@
-import initSqlJs, {
-  type Database,
-} from 'sql.js'
+import initSqlJs, { type Database } from 'sql.js'
+import type { DatabaseValue, GameScenario, GameTable } from '../types/database'
+import type { QueryValue, SqlQueryResult } from '../types/query'
 
-import type {
-  DatabaseValue,
-  GameScenario,
-  GameTable,
-} from '../types/database'
-
-import type {
-  QueryValue,
-  SqlQueryResult,
-} from '../types/query'
-
-let sqlPromise:
-  ReturnType<typeof initSqlJs> | null =
-  null
+let sqlPromise: ReturnType<typeof initSqlJs> | null = null
 
 async function getSql() {
   if (!sqlPromise) {
     sqlPromise = initSqlJs({
-      locateFile: () =>
-        `${import.meta.env.BASE_URL}sql-wasm.wasm`,
+      locateFile: () => `${import.meta.env.BASE_URL}sql-wasm.wasm`,
     })
   }
 
   return sqlPromise
 }
 
-export async function createScenarioDatabase(
-  scenario: GameScenario,
-): Promise<Database> {
+export async function createScenarioDatabase(scenario: GameScenario): Promise<Database> {
   const SQL = await getSql()
-
-  const database =
-    new SQL.Database()
+  const database = new SQL.Database()
 
   for (const table of scenario.tables) {
-    createTable(
-      database,
-      table,
-    )
-
-    insertRows(
-      database,
-      table,
-    )
+    createTable(database, table)
+    insertRows(database, table)
   }
 
   return database
 }
 
-export function executeSelectQuery(
-  database: Database,
-  query: string,
-): SqlQueryResult {
-  const normalizedQuery =
-    normalizeQuery(query)
+export function executeSelectQuery(database: Database, query: string): SqlQueryResult {
+  const sql = normalizeQuery(query)
+  validateReadOnlyQuery(sql)
 
-  validateReadOnlyQuery(
-    normalizedQuery,
-  )
-
-  const results =
-    database.exec(
-      normalizedQuery,
-    )
+  const results = database.exec(sql)
 
   if (results.length === 0) {
-    return {
-      columns: [],
-      rows: [],
-    }
+    return { columns: [], rows: [] }
   }
 
   const result = results[0]
 
   return {
     columns: result.columns,
-
-    rows: result.values.map(
-      (row) =>
-        row.map(
-          normalizeResultValue,
-        ),
-    ),
+    rows: result.values.map(row => row.map(normalizeResultValue)),
   }
 }
 
-function createTable(
-  database: Database,
-  table: GameTable,
-) {
-  const tableName =
-    quoteIdentifier(
-      table.name,
-    )
+function createTable(database: Database, table: GameTable) {
+  const columns = table.columns
+    .map(column => `${quoteIdentifier(column.name)} ${column.type}`)
+    .join(', ')
 
-  const columns =
-    table.columns
-      .map((column) => {
-        const name =
-          quoteIdentifier(
-            column.name,
-          )
-
-        return `${name} ${column.type}`
-      })
-      .join(', ')
-
-  const query =
-    `CREATE TABLE ${tableName} (${columns});`
-
-  database.run(query)
+  database.run(`CREATE TABLE ${quoteIdentifier(table.name)} (${columns});`)
 }
 
-function insertRows(
-  database: Database,
-  table: GameTable,
-) {
-  if (table.rows.length === 0) {
-    return
-  }
+function insertRows(database: Database, table: GameTable) {
+  if (table.rows.length === 0) return
 
-  const tableName =
-    quoteIdentifier(
-      table.name,
-    )
-
-  const columnNames =
-    table.columns.map(
-      (column) =>
-        quoteIdentifier(
-          column.name,
-        ),
-    )
-
-  const placeholders =
-    table.columns
-      .map(() => '?')
-      .join(', ')
-
-  const query = `
-    INSERT INTO ${tableName}
-    (${columnNames.join(', ')})
-    VALUES (${placeholders});
-  `
+  const tableName = quoteIdentifier(table.name)
+  const columns = table.columns.map(column => quoteIdentifier(column.name))
+  const placeholders = table.columns.map(() => '?').join(', ')
+  const sql = `INSERT INTO ${tableName} (${columns.join(', ')}) VALUES (${placeholders});`
 
   for (const row of table.rows) {
-    const values:
-      DatabaseValue[] =
-      table.columns.map(
-        (column) =>
-          row[column.name] ??
-          null,
-      )
-
-    database.run(
-      query,
-      values,
-    )
+    const values: DatabaseValue[] = table.columns.map(column => row[column.name] ?? null)
+    database.run(sql, values)
   }
 }
 
-function normalizeQuery(
-  query: string,
-) {
-  return query
-    .trim()
-    .replace(
-      /;\s*$/,
-      '',
-    )
+function normalizeQuery(query: string) {
+  return query.trim().replace(/;\s*$/, '')
 }
 
-function validateReadOnlyQuery(
-  query: string,
-) {
+function validateReadOnlyQuery(query: string) {
   if (!query) {
-    throw new Error(
-      'A consulta está vazia.',
-    )
+    throw new Error('A consulta está vazia.')
   }
 
-  if (
-    !/^SELECT\b/i.test(query)
-  ) {
-    throw new Error(
-      'Nesta investigação apenas consultas SELECT são permitidas.',
-    )
+  if (!/^SELECT\b/i.test(query)) {
+    throw new Error('Nesta investigação apenas consultas SELECT são permitidas.')
   }
 
   if (query.includes(';')) {
-    throw new Error(
-      'Execute apenas uma consulta por vez.',
-    )
+    throw new Error('Execute apenas uma consulta por vez.')
   }
 }
 
-function quoteIdentifier(
-  identifier: string,
-) {
-  const safeIdentifier =
-    identifier.replace(
-      /"/g,
-      '""',
-    )
-
-  return `"${safeIdentifier}"`
+function quoteIdentifier(identifier: string) {
+  return `"${identifier.replace(/"/g, '""')}"`
 }
 
-function normalizeResultValue(
-  value:
-    | string
-    | number
-    | Uint8Array
-    | null,
-): QueryValue {
-  if (value instanceof Uint8Array) {
-    return '[BLOB]'
-  }
-
-  return value
+function normalizeResultValue(value: string | number | Uint8Array | null): QueryValue {
+  return value instanceof Uint8Array ? '[BLOB]' : value
 }

@@ -1,92 +1,50 @@
-import {
-  useEffect,
-  useState,
-} from 'react'
+import { useEffect, useState } from 'react'
+import type { Database } from 'sql.js'
+import { createScenarioDatabase } from '../services/sqlEngine'
+import type { GameScenario } from '../types/database'
 
-import type {
-  Database,
-} from 'sql.js'
-
-import {
-  createScenarioDatabase,
-} from '../services/sqlEngine'
-
-import type {
-  GameScenario,
-} from '../types/database'
-
-export function useScenarioDatabase(
-  scenario: GameScenario,
-) {
-  const [
-    database,
-    setDatabase,
-  ] = useState<Database | null>(
-    null,
-  )
-
-  const [
-    isLoading,
-    setIsLoading,
-  ] = useState(true)
-
-  const [
-    error,
-    setError,
-  ] = useState<string | null>(
-    null,
-  )
+export function useScenarioDatabase(scenario: GameScenario) {
+  const [database, setDatabase] = useState<Database | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-
-    let currentDatabase:
-      Database | null = null
+    let databaseToClose: Database | null = null
 
     setDatabase(null)
     setIsLoading(true)
     setError(null)
 
-    createScenarioDatabase(
-      scenario,
-    )
-      .then((db) => {
-        currentDatabase = db
+    createScenarioDatabase(scenario)
+      .then(database => {
+        databaseToClose = database
 
         if (cancelled) {
-          db.close()
+          database.close()
           return
         }
 
-        setDatabase(db)
+        setDatabase(database)
       })
-      .catch((error: unknown) => {
-        if (cancelled) {
-          return
-        }
+      .catch((cause: unknown) => {
+        if (cancelled) return
 
         setError(
-          error instanceof Error
-            ? error.message
+          cause instanceof Error
+            ? cause.message
             : 'Não foi possível carregar o banco.',
         )
       })
       .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
+        if (!cancelled) setIsLoading(false)
       })
 
     return () => {
       cancelled = true
-
-      currentDatabase?.close()
+      databaseToClose?.close()
     }
   }, [scenario])
 
-  return {
-    database,
-    isLoading,
-    error,
-  }
+  return { database, isLoading, error }
 }
