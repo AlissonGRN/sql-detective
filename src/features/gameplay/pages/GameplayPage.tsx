@@ -8,17 +8,19 @@ import { DatabaseExplorer } from '../components/DatabaseExplorer'
 import { GameHeader } from '../components/GameHeader'
 import { GameplayTutorial } from '../components/GameplayTutorial'
 import { QueryResults } from '../components/QueryResults'
+import { SqlFeedbackPanel } from '../components/SqlFeedbackPanel'
 import { SqlBuilder } from '../components/SqlBuilder/SqlBuilder'
 import { SuspectModal } from '../components/SuspectModal'
 import { useInvestigationProgress } from '../hooks/useInvestigationProgress'
 import { useScenarioDatabase } from '../hooks/useScenarioDatabase'
 import { executeSelectQuery } from '../services/sqlEngine'
 import { evaluateInvestigationQuery } from '../services/investigationValidation'
-import { getFriendlySqlError } from '../services/sqlErrorService'
+import { createSystemDiagnostic, getFriendlySqlError } from '../services/sqlErrorService'
 import { getInitialScenarioForCase } from '../services/scenarioService'
 import { getSolutionByScenarioId } from '../services/solutionService'
 
 import type { GameScenario } from '../types/database'
+import type { SqlDiagnostic } from '../types/diagnostic'
 import type { SqlQueryResult } from '../types/query'
 
 interface AccusationResult {
@@ -56,10 +58,10 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
     }
   })
   const [showDatabase, setShowDatabase] = useState(false)
-  const [feedback, setFeedback] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<ReturnType<typeof evaluateInvestigationQuery> | null>(null)
   const [caseCompleted, setCaseCompleted] = useState(false)
   const [queryResult, setQueryResult] = useState<SqlQueryResult | null>(null)
-  const [queryError, setQueryError] = useState<string | null>(null)
+  const [queryError, setQueryError] = useState<SqlDiagnostic | null>(null)
   const [isSuspectModalOpen, setIsSuspectModalOpen] = useState(false)
   const [selectedCulpritId, setSelectedCulpritId] = useState<number | null>(null)
   const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null)
@@ -87,7 +89,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
     setFeedback(null)
 
     if (!database) {
-      setQueryError('O banco de dados ainda está sendo preparado.')
+      setQueryError(createSystemDiagnostic())
       return
     }
     if (!currentStep || canAccuse) return
@@ -96,12 +98,12 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
       const result = executeSelectQuery(database, query)
       setQueryResult(result)
       const evaluation = evaluateInvestigationQuery(currentStep, query, result)
-      setFeedback(evaluation.message)
+      setFeedback(evaluation)
       if (evaluation.success && evaluation.consultedTables.length > 0) {
         registerSuccessfulQuery(evaluation.consultedTables)
       }
     } catch (error: unknown) {
-      setQueryError(getFriendlySqlError(error))
+      setQueryError(getFriendlySqlError(error, query))
     }
   }
 
@@ -203,12 +205,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
           />
         )}
 
-        {feedback && (
-          <div role="status" className="mt-4 border-l-2 border-[#8ca47d] bg-[#292824] px-4 py-3">
-            <p className="mb-1 font-mono text-[9px] font-bold tracking-widest text-[#c5a56e]">FEEDBACK DA ETAPA</p>
-            <p className="text-sm leading-5 text-[#e6dfcc]">{feedback}</p>
-          </div>
-        )}
+        {feedback && <SqlFeedbackPanel diagnostic={feedback.diagnostic} />}
 
         {(queryResult || queryError || databaseError || isDatabaseLoading || canAccuse) && (
           <div className="mt-5">
@@ -217,7 +214,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
                 Você concluiu as consultas desta investigação. Revise as evidências e use <strong className="text-[#c5a56e]">Analisar suspeitos</strong> para apresentar sua conclusão.
               </p>
             )}
-            <QueryResults result={queryResult} error={queryError ?? databaseError} isDatabaseLoading={isDatabaseLoading} />
+            <QueryResults result={queryResult} error={queryError ?? (databaseError ? createSystemDiagnostic() : null)} isDatabaseLoading={isDatabaseLoading} />
           </div>
         )}
       </div>
