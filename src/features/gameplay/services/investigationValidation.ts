@@ -1,5 +1,5 @@
 import type { InvestigationStepConfig } from '../../../shared/types/gameplay'
-import type { SqlDiagnostic } from '../types/diagnostic'
+import type { SqlDiagnostic, SqlClause } from '../types/diagnostic'
 import type { SqlQueryResult } from '../types/query'
 
 export interface InvestigationFeedback {
@@ -27,7 +27,7 @@ export function evaluateInvestigationQuery(
     return failure(
       consultedTables,
       'Tabela necessária ainda não consultada',
-      `A etapa também precisa analisar ${formatList(missingTables)}.`,
+      'A etapa também precisa analisar ' + formatList(missingTables) + '.',
       'Confira a missão e verifique se a consulta utiliza todas as tabelas necessárias.',
       'Revise a cláusula FROM ou JOIN.',
       'FROM',
@@ -37,14 +37,14 @@ export function evaluateInvestigationQuery(
   const validation = step.validation
   if (validation) {
     const missingKeyword = (validation.requiredKeywords ?? []).find(
-      keyword => !new RegExp(`\\\\b${escapeRegExp(keyword)}\\\\b`, 'i').test(sql),
+      keyword => !hasKeyword(sql, keyword),
     )
 
     if (missingKeyword) {
       return missingKeywordFeedback(consultedTables, missingKeyword)
     }
 
-    if (validation.requireWhere && !/\\bWHERE\\b/i.test(sql)) {
+    if (validation.requireWhere && !/\bWHERE\b/i.test(sql)) {
       return failure(
         consultedTables,
         'Filtro não informado',
@@ -108,7 +108,9 @@ export function evaluateInvestigationQuery(
       return failure(
         consultedTables,
         'Quantidade de registros diferente do esperado',
-        `A consulta retornou ${result.rows.length} ${result.rows.length === 1 ? 'registro' : 'registros'}, mas o resultado ainda não corresponde ao objetivo da etapa.`,
+        'A consulta retornou ' + result.rows.length + ' ' +
+          (result.rows.length === 1 ? 'registro' : 'registros') +
+          ', mas o resultado ainda não corresponde ao objetivo da etapa.',
         'Revise os filtros e verifique se a condição está incluindo ou excluindo registros demais.',
         'WHERE',
       )
@@ -158,7 +160,12 @@ function missingKeywordFeedback(
   consultedTables: string[],
   keyword: string,
 ): InvestigationFeedback {
-  const explanations: Record<string, { title: string; message: string; explanation: string; suggestion: string }> = {
+  const explanations: Record<string, {
+    title: string
+    message: string
+    explanation: string
+    suggestion: string
+  }> = {
     WHERE: {
       title: 'Filtro não informado',
       message: 'A missão exige filtrar os registros antes de apresentar uma conclusão.',
@@ -192,8 +199,8 @@ function missingKeywordFeedback(
   }
 
   const details = explanations[keyword.toUpperCase()] ?? {
-    title: `Cláusula ${keyword.toUpperCase()} necessária`,
-    message: `A etapa exige o uso de ${keyword.toUpperCase()}.`,
+    title: 'Cláusula ' + keyword.toUpperCase() + ' necessária',
+    message: 'A etapa exige o uso de ' + keyword.toUpperCase() + '.',
     explanation: 'Cada etapa apresenta um conceito SQL que precisa ser utilizado para resolver a missão.',
     suggestion: 'Revise a explicação da etapa e confira os blocos disponíveis.',
   }
@@ -204,7 +211,7 @@ function missingKeywordFeedback(
     details.message,
     details.suggestion,
     details.explanation,
-    keyword.toUpperCase() as SqlDiagnostic['relatedClause'],
+    toSqlClause(keyword),
   )
 }
 
@@ -219,50 +226,55 @@ function emptyResultFeedback(consultedTables: string[]) {
   )
 }
 
+function hasKeyword(query: string, keyword: string) {
+  const tokens = query.toUpperCase().match(/[A-Z_][A-Z0-9_]*/g) ?? []
+  return tokens.includes(keyword.toUpperCase())
+}
+
 function queryHasCondition(query: string, condition: string) {
   const normalizedQuery = normalizeConditionSpacing(query)
   const normalizedCondition = normalizeConditionSpacing(condition)
 
   if (normalizedQuery.includes(normalizedCondition)) return true
 
-  const equality = normalizedCondition.match(/^(.+?)\\s*=\\s*(.+)$/)
+  const equality = normalizedCondition.match(/^(.+?)\s*=\s*(.+)$/)
   if (!equality) return false
 
-  const reversed = `${equality[2]} = ${equality[1]}`
+  const reversed = equality[2] + ' = ' + equality[1]
   return normalizedQuery.includes(reversed)
 }
 
 function isTableRelationship(condition: string) {
-  return /^\\s*[\\w]+\\.[\\w]+\\s*=\\s*[\\w]+\\.[\\w]+\\s*$/i.test(condition)
+  return /^\s*[\w]+\.[\w]+\s*=\s*[\w]+\.[\w]+\s*$/i.test(condition)
 }
 
 function normalizeQuery(query: string) {
-  return query.replace(/[\\n\\r]+/g, ' ').replace(/\\s+/g, ' ').trim()
+  return query.replace(/[\n\r]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 function getQueryTables(query: string) {
-  const matches = query.matchAll(/\\b(?:FROM|JOIN)\\s+["'`]?([a-zA-Z_]\\w*)["'`]?/gi)
+  const matches = query.matchAll(/\b(?:FROM|JOIN)\s+([a-zA-Z_]\w*)/gi)
   return [...matches].map(match => match[1].toLowerCase())
 }
 
 function checkSelectedItems(items: string[] | undefined, query: string) {
   if (!items?.length) return null
 
-  const selectClause = query.match(/\\bSELECT\\b([\\s\\S]*?)\\bFROM\\b/i)?.[1] ?? ''
+  const selectClause = query.match(/\bSELECT\b([\s\S]*?)\bFROM\b/i)?.[1] ?? ''
   const selectedItems = selectClause
     .split(',')
-    .map(item => item.trim().toLowerCase().replace(/["'`]/g, ''))
+    .map(item => item.trim().toLowerCase().replace(/"/g, ''))
 
   if (selectedItems.includes('*')) return null
 
   const missingItems = items.filter(item => {
-    const normalizedItem = item.toLowerCase().replace(/["'`]/g, '')
+    const normalizedItem = item.toLowerCase().replace(/"/g, '')
     return !selectedItems.some(selected => selected === normalizedItem)
   })
 
   if (missingItems.length === 0) return null
 
-  return `O resultado precisa incluir ${formatList(missingItems)}.`
+  return 'O resultado precisa incluir ' + formatList(missingItems) + '.'
 }
 
 function checkExpectedColumns(columns: string[] | undefined, resultColumns: string[]) {
@@ -273,7 +285,8 @@ function checkExpectedColumns(columns: string[] | undefined, resultColumns: stri
 
   if (missingColumns.length === 0) return null
 
-  return `As colunas ${formatList(missingColumns)} precisam aparecer no resultado. Confira os blocos selecionados.`
+  return 'As colunas ' + formatList(missingColumns) +
+    ' precisam aparecer no resultado. Confira os blocos selecionados.'
 }
 
 function checkExpectedValues(
@@ -286,7 +299,7 @@ function checkExpectedValues(
   )
 
   if (columnIndex === -1) {
-    return `O resultado precisa mostrar a coluna ${column}. Inclua-a no SELECT ou utilize *.`
+    return 'O resultado precisa mostrar a coluna ' + column + '. Inclua-a no SELECT ou utilize *.'
   }
 
   const actual = [...new Set(result.rows.map(row => String(row[columnIndex])))].sort()
@@ -306,26 +319,24 @@ function getColumnName(column: string) {
 function normalizeConditionSpacing(value: string) {
   return value
     .toLowerCase()
-    .replace(/["`]/g, '')
-    .replace(/\\s*(>=|<=|<>|!=|=|>|<)\\s*/g, ' $1 ')
-    .replace(/\\s+/g, ' ')
+    .replace(/"/g, '')
+    .replace(/\s*(>=|<=|<>|!=|=|>|<)\s*/g, ' $1 ')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
 function formatList(items: string[]) {
   if (items.length === 1) return items[0]
-  if (items.length === 2) return `${items[0]} e ${items[1]}`
-  return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`
+  if (items.length === 2) return items[0] + ' e ' + items[1]
+  return items.slice(0, -1).join(', ') + ' e ' + items[items.length - 1]
 }
 
-function escapeRegExp(value: string) {
-  const specialCharacters = '.+*?^$()[]{}|\\\\'
-
-  return [...value]
-    .map(character => (
-      specialCharacters.includes(character) ? `\\\\${character}` : character
-    ))
-    .join('')
+function toSqlClause(keyword: string): SqlClause | undefined {
+  const supported: SqlClause[] = [
+    'SELECT', 'FROM', 'WHERE', 'JOIN', 'ON', 'GROUP BY', 'ORDER BY', 'LIMIT',
+  ]
+  const normalized = keyword.toUpperCase()
+  return supported.find(clause => clause === normalized)
 }
 
 function failure(
