@@ -49,42 +49,42 @@ export function getFriendlySqlError(error: unknown, query = ''): SqlDiagnostic {
     )
   }
 
-  const missingTable = message.match(/no such table:\s*["'`]?([^"'\`]+)["'`]?/i)
+  const missingTable = message.match(/no such table:\s*["']?([^"']+)["']?/i)
   if (missingTable) {
     const tableName = cleanIdentifier(missingTable[1])
     return diagnostic(
       'Tabela não encontrada',
-      `A tabela "${tableName}" não existe no banco desta investigação.`,
+      'A tabela "' + tableName + '" não existe no banco desta investigação.',
       'O nome informado depois de FROM ou JOIN precisa corresponder a uma tabela disponível.',
       'Abra o explorador do banco de dados e confira o nome da tabela.',
       'error',
       query,
-      'FROM',
+      findRelatedClause(query, tableName) ?? 'FROM',
       tableName,
     )
   }
 
-  const ambiguousColumn = message.match(/ambiguous column name:\s*["'`]?([^"'\`]+)["'`]?/i)
+  const ambiguousColumn = message.match(/ambiguous column name:\s*["']?([^"']+)["']?/i)
   if (ambiguousColumn) {
     const columnName = cleanIdentifier(ambiguousColumn[1])
     return diagnostic(
       'Coluna ambígua',
-      `A coluna "${columnName}" aparece em mais de uma tabela da consulta.`,
+      'A coluna "' + columnName + '" aparece em mais de uma tabela da consulta.',
       'Quando tabelas relacionadas possuem colunas com o mesmo nome, o SQLite precisa saber de qual tabela o dado deve ser lido.',
-      `Informe a tabela junto da coluna, por exemplo: tabela.${columnName}.`,
+      'Informe a tabela junto da coluna, por exemplo: tabela.' + columnName + '.',
       'error',
       query,
-      'ON',
+      findRelatedClause(query, columnName),
       columnName,
     )
   }
 
-  const missingColumn = message.match(/no such column:\s*["'`]?([^"'\`]+)["'`]?/i)
+  const missingColumn = message.match(/no such column:\s*["']?([^"']+)["']?/i)
   if (missingColumn) {
     const columnName = cleanIdentifier(missingColumn[1])
     return diagnostic(
       'Coluna não encontrada',
-      `A coluna "${columnName}" não foi encontrada nas tabelas consultadas.`,
+      'A coluna "' + columnName + '" não foi encontrada nas tabelas consultadas.',
       'O nome da coluna pode estar escrito incorretamente ou pertencer a outra tabela.',
       'Confira as colunas disponíveis no explorador. Em consultas com JOIN, verifique também a tabela de origem.',
       'error',
@@ -98,7 +98,7 @@ export function getFriendlySqlError(error: unknown, query = ''): SqlDiagnostic {
   if (missingFunction) {
     return diagnostic(
       'Função SQL desconhecida',
-      `A função "${missingFunction[1]}" não é reconhecida pelo banco de dados deste jogo.`,
+      'A função "' + missingFunction[1] + '" não é reconhecida pelo banco de dados deste jogo.',
       'O mecanismo SQL utilizado na investigação oferece um conjunto específico de funções.',
       'Confira o glossário e utilize uma função compatível com SQLite.',
       'error',
@@ -147,7 +147,7 @@ export function getFriendlySqlError(error: unknown, query = ''): SqlDiagnostic {
   if (unrecognizedToken) {
     return diagnostic(
       'Símbolo não reconhecido',
-      `O trecho "${unrecognizedToken[1]}" não foi reconhecido como parte de uma consulta SQL válida.`,
+      'O trecho "' + unrecognizedToken[1] + '" não foi reconhecido como parte de uma consulta SQL válida.',
       'Pode haver um caractere, operador ou valor inserido de forma incorreta.',
       'Revise o bloco correspondente e utilize os operadores disponíveis nesta etapa.',
       'error',
@@ -161,7 +161,7 @@ export function getFriendlySqlError(error: unknown, query = ''): SqlDiagnostic {
     const token = syntaxNear[1]
     return diagnostic(
       'Erro de sintaxe',
-      `O banco encontrou um problema próximo de "${token}".`,
+      'O banco encontrou um problema próximo de "' + token + '".',
       'A ordem dos blocos ou a combinação dos elementos SQL pode estar incorreta.',
       'Confira a posição do trecho indicado e revise os blocos imediatamente anteriores.',
       'error',
@@ -239,7 +239,7 @@ function diagnostic(
 }
 
 function cleanIdentifier(value: string) {
-  return value.trim().replace(/^["'`]|["'`]$/g, '')
+  return value.trim().replace(/^["']|["']$/g, '')
 }
 
 function findRelatedClause(query: string, token?: string): SqlClause | undefined {
