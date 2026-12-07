@@ -227,8 +227,10 @@ function emptyResultFeedback(consultedTables: string[]) {
 }
 
 function hasKeyword(query: string, keyword: string) {
-  const tokens = query.toUpperCase().match(/[A-Z_][A-Z0-9_]*/g) ?? []
-  return tokens.includes(keyword.toUpperCase())
+  const tokens: string[] = [...query.toUpperCase().matchAll(/[A-Z_][A-Z0-9_]*/g)]
+    .map(match => match[0])
+
+  return tokens.some(token => token === keyword.toUpperCase())
 }
 
 function queryHasCondition(query: string, condition: string) {
