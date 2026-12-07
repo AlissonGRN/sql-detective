@@ -97,6 +97,7 @@ export function evaluateInvestigationQuery(
         'Resultado sem todas as informações necessárias',
         columnsError,
         'Confira a prévia da consulta e verifique os blocos de coluna selecionados.',
+        'Revise quais colunas precisam aparecer no resultado da etapa.',
         'SELECT',
       )
     }
@@ -112,6 +113,7 @@ export function evaluateInvestigationQuery(
           (result.rows.length === 1 ? 'registro' : 'registros') +
           ', mas o resultado ainda não corresponde ao objetivo da etapa.',
         'Revise os filtros e verifique se a condição está incluindo ou excluindo registros demais.',
+        'O número de linhas retornadas ajuda a perceber se o filtro está muito amplo ou restritivo.',
         'WHERE',
       )
     }
@@ -129,6 +131,7 @@ export function evaluateInvestigationQuery(
           'Os valores encontrados não correspondem à missão',
           valuesError,
           'Observe os registros retornados e revise os critérios utilizados para selecionar os dados.',
+          'Compare os valores exibidos com a informação solicitada na missão.',
           'WHERE',
         )
       }
