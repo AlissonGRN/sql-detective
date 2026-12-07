@@ -70,7 +70,12 @@
                 7,
                 8
               ]
-            }
+            },
+            "hints": [
+              "Comece conhecendo as pessoas registradas no museu. Nesta etapa, ainda não é necessário procurar alguém específico.",
+              "A tabela indicada pela missão reúne os suspeitos. Observe que o objetivo pede todos os registros, não apenas algumas pessoas.",
+              "Quando precisar mostrar todas as colunas, o asterisco (*) representa esse conjunto. A origem dos dados deve ser a tabela suspects."
+            ]
           },
           {
             "id": "choose-columns",
@@ -114,7 +119,12 @@
                 "occupation"
               ],
               "expectedRowCount": 8
-            }
+            },
+            "hints": [
+              "Pense nas duas informações que a missão quer comparar sobre cada pessoa. Não é necessário mostrar todos os dados.",
+              "Na tabela suspects, procure as colunas que guardam o nome e a profissão.",
+              "Selecione name e occupation, separando os nomes por vírgula. A tabela de origem continua sendo suspects."
+            ]
           },
           {
             "id": "filter-security",
@@ -171,7 +181,12 @@
               "expectedValues": [
                 2
               ]
-            }
+            },
+            "hints": [
+              "Agora a missão pede uma pessoa com uma profissão específica. A consulta precisa reduzir a lista de registros.",
+              "A profissão fica na coluna occupation. O valor procurado é um texto: Segurança.",
+              "Use um filtro de igualdade (=) para comparar occupation com 'Segurança'. Como é texto, mantenha o valor entre aspas simples."
+            ]
           },
           {
             "id": "check-camera",
@@ -224,7 +239,12 @@
                 "time",
                 "event"
               ]
-            }
+            },
+            "hints": [
+              "A próxima pista está nos registros da câmera. Ela se refere à pessoa que você acabou de identificar.",
+              "O identificador dessa pessoa é 2. Na tabela camera_logs, a coluna que relaciona o registro à pessoa é suspect_id.",
+              "Consulte camera_logs, mostre time e event e filtre suspect_id pelo identificador 2."
+            ]
           },
           {
             "id": "check-interview",
@@ -274,7 +294,12 @@
               "expectedColumns": [
                 "statement"
               ]
-            }
+            },
+            "hints": [
+              "Agora procure o que a mesma pessoa declarou. O depoimento está armazenado separadamente do registro da câmera.",
+              "A tabela interviews guarda os depoimentos. Use o identificador da pessoa para localizar a declaração correspondente.",
+              "Mostre a coluna statement e filtre interviews pela coluna suspect_id usando o ID 2."
+            ]
           },
           {
             "id": "accusation",
@@ -378,7 +403,12 @@
               "requiredConditions": [
                 "exit_time >= '19:00'"
               ]
-            }
+            },
+            "hints": [
+              "A missão pergunta quem permaneceu no prédio depois de determinado horário. Observe o horário de saída, não o de entrada.",
+              "Na tabela visits, a coluna exit_time registra quando cada pessoa saiu. O limite informado é 19:00.",
+              "A comparação precisa aceitar horários iguais ou posteriores a 19:00. O operador >= inclui também quem saiu exatamente às 19:00."
+            ]
           },
           {
             "id": "depot-access",
@@ -437,7 +467,12 @@
                 4,
                 5
               ]
-            }
+            },
+            "hints": [
+              "Antes de considerar o horário, descubra quem acessou a sala específica do depósito.",
+              "Na tabela access_logs, room_id identifica a sala. O Depósito de Protótipos corresponde ao ID 3.",
+              "Filtre room_id pelo valor 3 e apresente suspect_id e time para identificar quem acessou a sala e quando."
+            ]
           },
           {
             "id": "depot-after-hours",
@@ -495,7 +530,12 @@
                 "time"
               ],
               "expectedRowCount": 2
-            }
+            },
+            "hints": [
+              "Desta vez, uma única condição não basta: o registro precisa corresponder ao local certo e ao horário relevante.",
+              "As duas informações são: sala de ID 3 e acesso a partir das 19:00. Ambas estão na tabela access_logs.",
+              "Combine room_id = 3 com time >= '19:00'. Use AND para exigir que as duas condições sejam verdadeiras ao mesmo tempo."
+            ]
           },
           {
             "id": "camera-renata",
@@ -548,7 +588,12 @@
                 "time",
                 "event"
               ]
-            }
+            },
+            "hints": [
+              "Você já identificou uma pessoa ligada ao acesso ao depósito. Agora confira a evidência registrada pela câmera.",
+              "O ID encontrado para essa pessoa é 4. Na tabela camera_logs, procure esse valor na coluna suspect_id.",
+              "Consulte os registros de camera_logs, exibindo time e event, e filtre pelo suspect_id 4."
+            ]
           },
           {
             "id": "interview-renata",
@@ -598,7 +643,12 @@
               "expectedColumns": [
                 "statement"
               ]
-            }
+            },
+            "hints": [
+              "A câmera mostra o que aconteceu; o depoimento registra o que a pessoa afirmou. Compare as duas fontes.",
+              "Os depoimentos ficam na tabela interviews. O registro que interessa pertence ao suspeito de ID 4.",
+              "Exiba statement e use suspect_id para localizar o depoimento da pessoa de ID 4."
+            ]
           },
           {
             "id": "accusation",
@@ -693,7 +743,12 @@
                 2,
                 3
               ]
-            }
+            },
+            "hints": [
+              "Antes de investigar um lance específico, observe como os lances do leilão estão registrados.",
+              "A tabela que reúne os lances se chama bids. Observe os nomes das colunas disponíveis no explorador do banco.",
+              "O objetivo pede todos os lances e seus valores. Nesse caso, * permite exibir todas as colunas da tabela bids."
+            ]
           },
           {
             "id": "filter-bids",
@@ -741,7 +796,12 @@
               "requiredConditions": [
                 "amount >= 5000"
               ]
-            }
+            },
+            "hints": [
+              "A pista desta etapa está no valor oferecido em cada lance. Procure os registros que atingem o limite indicado.",
+              "A coluna amount guarda o valor do lance. O limite que a missão estabelece é 5.000.",
+              "Use uma comparação com >= na coluna amount. Assim, entram os lances de 5.000 e também os que superam esse valor."
+            ]
           },
           {
             "id": "find-rejected-payment",
@@ -796,7 +856,12 @@
                 "payer_id",
                 "status"
               ]
-            }
+            },
+            "hints": [
+              "A próxima evidência está na tabela de pagamentos, não na tabela de lances.",
+              "Na tabela payments, a coluna status informa a situação do pagamento. Procure o estado REJECTED.",
+              "Filtre status por igualdade com o texto 'REJECTED'. Mantenha bid_id no resultado: esse identificador será usado para relacionar o pagamento ao lance."
+            ]
           },
           {
             "id": "join-bids-payments",
@@ -855,7 +920,12 @@
                 "payments.bid_id = bids.id",
                 "payments.status = 'REJECTED'"
               ]
-            }
+            },
+            "hints": [
+              "Uma evidência está em bids e a outra em payments. Para analisá-las juntas, você precisa combinar as duas tabelas.",
+              "Observe os identificadores: payments.bid_id guarda o ID do lance, enquanto bids.id identifica o próprio lance.",
+              "Use JOIN para incluir payments e ON para relacionar payments.bid_id a bids.id. Depois, mantenha o filtro que seleciona pagamentos com status REJECTED."
+            ]
           },
           {
             "id": "identify-bidder",
@@ -905,7 +975,12 @@
               "expectedColumns": [
                 "name"
               ]
-            }
+            },
+            "hints": [
+              "A consulta anterior revelou um identificador, mas a missão agora pede o nome da pessoa correspondente.",
+              "Os nomes estão na tabela suspects. O identificador que você precisa localizar é 3.",
+              "Consulte suspects, use a coluna id para encontrar o registro 3 e selecione a coluna name."
+            ]
           },
           {
             "id": "accusation",
