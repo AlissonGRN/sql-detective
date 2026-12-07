@@ -14,6 +14,7 @@ export interface InvestigationStepConfig {
   objective: string
   concept: string
   explanation: string
+  hints?: string[]
   suggestedTable?: string
   requiredTables: string[]
   sqlPalette: SqlPaletteConfig
