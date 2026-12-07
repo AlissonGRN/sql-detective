@@ -8,6 +8,7 @@ import { DatabaseExplorer } from '../components/DatabaseExplorer'
 import { GameHeader } from '../components/GameHeader'
 import { GameplayTutorial } from '../components/GameplayTutorial'
 import { QueryResults } from '../components/QueryResults'
+import { ProgressiveHints } from '../components/ProgressiveHints'
 import { SqlFeedbackPanel } from '../components/SqlFeedbackPanel'
 import { SqlBuilder } from '../components/SqlBuilder/SqlBuilder'
 import { SuspectModal } from '../components/SuspectModal'
@@ -169,6 +170,10 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
             </p>
           )}
         </section>
+
+        {!canAccuse && currentStep.hints && (
+          <ProgressiveHints key={currentStep.id} hints={currentStep.hints} />
+        )}
 
         {!canAccuse && (
           <div className="mb-5 overflow-hidden border border-[#625c50] bg-[#292824]">
