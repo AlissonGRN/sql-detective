@@ -85,9 +85,10 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
     }
   }
 
-  const handleExecuteQuery = (query: string) => {
+  const handleExecuteQuery = async (query: string) => {
     const startedAt = performance.now()
     setQueryStatus('Executando consulta...')
+    await new Promise(resolve => window.setTimeout(resolve, 0))
     setQueryError(null)
     setQueryResult(null)
     setFeedback(null)
