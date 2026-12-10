@@ -3,6 +3,7 @@ import type { SqlDiagnostic } from '../types/diagnostic'
 interface SqlFeedbackPanelProps {
   diagnostic: SqlDiagnostic
   variant?: 'dark' | 'light'
+  hintLevel?: number
 }
 
 const severityStyles = {
@@ -67,6 +68,7 @@ const severityStyles = {
 export function SqlFeedbackPanel({
   diagnostic,
   variant = 'dark',
+  hintLevel = 2,
 }: SqlFeedbackPanelProps) {
   const style = severityStyles[diagnostic.severity][variant]
   const isDark = variant === 'dark'
@@ -108,7 +110,11 @@ export function SqlFeedbackPanel({
             </div>
           )}
 
-          {diagnostic.suggestion && (
+          {diagnostic.source === 'validation' && diagnostic.severity !== 'success' && (
+            <p className={`mb-2 font-mono text-[9px] font-bold tracking-widest ${style.label}`}>DICA PROGRESSIVA · NÍVEL {Math.min(Math.max(hintLevel, 1), 2)} DE 2</p>
+          )}
+
+          {diagnostic.suggestion && (diagnostic.source !== 'validation' || hintLevel >= 2) && (
             <div className="mt-3">
               <p className={`mb-1 font-mono text-[9px] font-bold tracking-widest ${style.label}`}>
                 COMO CONTINUAR
