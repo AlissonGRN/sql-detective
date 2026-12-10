@@ -127,7 +127,7 @@ export function getFriendlySqlError(error: unknown, query = ''): SqlDiagnostic {
       'Revise onde a função aparece e confira se a consulta precisa de GROUP BY.',
       'error',
       query,
-      'SELECT',
+      findRelatedClause(query) ?? 'SELECT',
     )
   }
 
