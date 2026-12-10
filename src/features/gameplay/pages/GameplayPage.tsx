@@ -59,6 +59,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
   })
   const [showDatabase, setShowDatabase] = useState(false)
   const [feedback, setFeedback] = useState<ReturnType<typeof evaluateInvestigationQuery> | null>(null)
+  const [feedbackHintLevel, setFeedbackHintLevel] = useState(0)
   const [caseCompleted, setCaseCompleted] = useState(false)
   const [queryResult, setQueryResult] = useState<SqlQueryResult | null>(null)
   const [queryError, setQueryError] = useState<SqlDiagnostic | null>(null)
@@ -104,6 +105,8 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
       setQueryStatus('Consulta concluída em ' + Math.round(performance.now() - startedAt) + ' ms · ' + result.rows.length + ' ' + (result.rows.length === 1 ? 'registro retornado' : 'registros retornados') + '.')
       const evaluation = evaluateInvestigationQuery(currentStep, query, result)
       setFeedback(evaluation)
+      if (evaluation.success) setFeedbackHintLevel(0)
+      else setFeedbackHintLevel(level => Math.min(level + 1, 2))
       if (evaluation.success && evaluation.consultedTables.length > 0) {
         registerSuccessfulQuery(evaluation.consultedTables)
       }
@@ -226,7 +229,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
           />
         )}
 
-        {feedback && <SqlFeedbackPanel diagnostic={feedback.diagnostic} />}
+        {feedback && <SqlFeedbackPanel diagnostic={feedback.diagnostic} hintLevel={feedbackHintLevel} />}
 
         {(queryResult || queryError || databaseError || isDatabaseLoading || canAccuse) && (
           <div className="mt-5">
