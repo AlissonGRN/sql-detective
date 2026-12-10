@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SqlGlossary } from '../SqlGlossary'
 import type { DragEvent } from 'react'
 import { SqlBlock } from './SqlBlock'
 import { SqlBlockPalette } from './SqlBlockPalette'
@@ -16,6 +17,7 @@ interface SqlBuilderProps {
 export function SqlBuilder({ tables, paletteConfig, disabled = false, onExecute }: SqlBuilderProps) {
   const { queryBlocks, query, addBlockAt, moveBlock, removeBlock, clearQuery } = useSqlBuilder()
   const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const [showGlossary, setShowGlossary] = useState(false)
 
   const handleDrop = (event: DragEvent<HTMLElement>, targetIndex = queryBlocks.length) => {
     event.preventDefault()
@@ -47,7 +49,7 @@ export function SqlBuilder({ tables, paletteConfig, disabled = false, onExecute 
     <article className="border border-[#625c50] bg-[#292824] p-4 shadow-xl sm:p-6">
       <header className="mb-4">
         <p className="mb-1 font-mono text-[9px] font-bold tracking-[0.2em] text-[#c5a56e]">MONTE SUA CONSULTA</p>
-        <h2 className="font-serif text-xl font-bold text-[#e6dfcc]">Programação em blocos</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-serif text-xl font-bold text-[#e6dfcc]">Programação em blocos</h2><button type="button" onClick={() => setShowGlossary(true)} className="border border-[#8b7654] px-3 py-2 font-mono text-[10px] font-bold text-[#d9ccb0] transition hover:border-[#c5a56e] hover:text-[#f1e8d6]" aria-haspopup="dialog">GUIA RÁPIDO SQL</button></div>
         <p className="mt-2 text-xs leading-5 text-[#bdb19e]">
           Clique nos blocos abaixo na ordem em que devem aparecer na consulta. Também é possível arrastá-los.
         </p>
@@ -105,6 +107,7 @@ export function SqlBuilder({ tables, paletteConfig, disabled = false, onExecute 
         </button>
       </footer>
       <p className="mt-3 text-right text-[10px] text-[#837c6e]">Clique em um bloco montado para removê-lo.</p>
+      {showGlossary && <SqlGlossary onClose={() => setShowGlossary(false)} />}
     </article>
   )
 }
