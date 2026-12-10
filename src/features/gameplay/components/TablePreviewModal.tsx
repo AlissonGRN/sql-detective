@@ -102,16 +102,10 @@ export function TablePreviewModal({
               TABELA
             </p>
 
-            <h2
-              id="table-title"
-              className="
-                font-serif
-                text-3xl
-                font-bold
-              "
-            >
-              {table.name}
-            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 id="table-title" className="font-serif text-3xl font-bold">{table.name}</h2>
+              <button type="button" onClick={() => void navigator.clipboard?.writeText(table.name)} className="border border-[#8b7654] px-2 py-1 font-mono text-[9px] text-[#5e5547] hover:bg-black/5" aria-label={`Copiar nome da tabela ${table.name}`}>COPIAR TABELA</button>
+            </div>
 
             <p
               className="
