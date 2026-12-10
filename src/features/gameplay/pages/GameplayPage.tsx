@@ -62,6 +62,7 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
   const [caseCompleted, setCaseCompleted] = useState(false)
   const [queryResult, setQueryResult] = useState<SqlQueryResult | null>(null)
   const [queryError, setQueryError] = useState<SqlDiagnostic | null>(null)
+  const [queryStatus, setQueryStatus] = useState<string | null>(null)
   const [isSuspectModalOpen, setIsSuspectModalOpen] = useState(false)
   const [selectedCulpritId, setSelectedCulpritId] = useState<number | null>(null)
   const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null)
@@ -84,11 +85,14 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
   }
 
   const handleExecuteQuery = (query: string) => {
+    const startedAt = performance.now()
+    setQueryStatus('Executando consulta...')
     setQueryError(null)
     setQueryResult(null)
     setFeedback(null)
 
     if (!database) {
+      setQueryStatus('Banco de dados indisponível.')
       setQueryError(createSystemDiagnostic())
       return
     }
@@ -97,12 +101,14 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
     try {
       const result = executeSelectQuery(database, query)
       setQueryResult(result)
+      setQueryStatus('Consulta concluída em ' + Math.round(performance.now() - startedAt) + ' ms · ' + result.rows.length + ' ' + (result.rows.length === 1 ? 'registro retornado' : 'registros retornados') + '.')
       const evaluation = evaluateInvestigationQuery(currentStep, query, result)
       setFeedback(evaluation)
       if (evaluation.success && evaluation.consultedTables.length > 0) {
         registerSuccessfulQuery(evaluation.consultedTables)
       }
     } catch (error: unknown) {
+      setQueryStatus('A consulta não foi concluída. Consulte o diagnóstico abaixo.')
       setQueryError(getFriendlySqlError(error, query))
     }
   }
@@ -154,9 +160,16 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
               {canAccuse ? 'Etapas concluídas' : `Etapa ${currentStepIndex + 1} de ${totalQuerySteps}`}
             </span>
           </div>
-          <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[#504c43]" role="progressbar" aria-label="Progresso da investigação" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[#504c43]" role="progressbar" aria-label="Progresso da investigação" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
             <div className="h-full bg-[#8ca47d] transition-all" style={{ width: `${progress}%` }} />
           </div>
+          <ol className="mb-4 flex flex-wrap gap-2" aria-label="Etapas da investigação">
+            {gameCase.gameplay.guide.steps.filter(step => step.id !== 'accusation').map((step, index) => (
+              <li key={step.id} className={`border px-2 py-1 font-mono text-[9px] ${index < currentStepIndex ? 'border-[#8ca47d] bg-[#263129] text-[#b7c9ad]' : index === currentStepIndex ? 'border-[#c5a56e] bg-[#332e23] text-[#e2c58d]' : 'border-[#625c50] text-[#837c6e]'}`}>
+                {index < currentStepIndex ? '✓ ' : index === currentStepIndex ? '→ ' : ''}{index + 1}. {step.title}
+              </li>
+            ))}
+          </ol>
           <h2 className="mb-2 font-serif text-xl font-bold text-[#e6dfcc] sm:text-2xl">{currentStep.title}</h2>
           <p className="max-w-3xl text-sm leading-6 text-[#d9ccb0]">{currentStep.objective}</p>
           <div className="mt-4 border-t border-white/10 pt-3">
@@ -194,6 +207,14 @@ function GameplayContent({ gameCase, scenario }: GameplayContentProps) {
             )}
           </div>
         )}
+
+        <div className="mb-3 flex flex-wrap items-center gap-2" aria-live="polite" aria-atomic="true">
+          <span className={`inline-flex items-center gap-2 border px-3 py-2 font-mono text-[10px] ${isDatabaseLoading ? 'border-[#c5a56e] text-[#e2c58d]' : databaseError ? 'border-[#b75b55] text-[#e59a91]' : 'border-[#8ca47d] text-[#b7c9ad]'}`}>
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${isDatabaseLoading ? 'bg-[#c5a56e]' : databaseError ? 'bg-[#b75b55]' : 'bg-[#8ca47d]'}`} />
+            {isDatabaseLoading ? 'Preparando banco de dados...' : databaseError ? 'Banco de dados indisponível' : 'Banco de Dados Pronto'}
+          </span>
+          {queryStatus && <span className="text-xs text-[#bdb19e]">{queryStatus}</span>}
+        </div>
 
         {!canAccuse && (
           <SqlBuilder
