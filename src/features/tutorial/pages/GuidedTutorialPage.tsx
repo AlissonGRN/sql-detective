@@ -91,7 +91,7 @@ export function GuidedTutorialPage() {
             <div className="mt-4 border-l-2 border-[#c5a56e] bg-[#181714] p-3 text-xs leading-5 text-[#d9ccb0]"><strong>Aprenda:</strong> {lesson.concept}</div>
             <label htmlFor="tutorial-query" className="mt-6 block font-mono text-[10px] font-bold tracking-widest text-[#c5a56e]">SUA CONSULTA SQL</label>
             <textarea id="tutorial-query" value={query} onChange={event => setQuery(event.target.value)} rows={4} spellCheck={false} placeholder="Escreva sua consulta SQL..." className="mt-2 w-full resize-y border border-[#625c50] bg-[#181714] p-4 font-mono text-sm leading-6 text-[#e6dfcc] outline-none focus:border-[#c5a56e]" />
-            <p className="mt-2 text-[11px] text-[#bdb19e]">Use a tabela <code className="text-[#c5a56e]">suspects</code>. O explorador de tabelas pode ser consultado nos casos principais.</p>
+            <div className="mt-3 border border-[#625c50] bg-[#181714] p-3 text-[11px] leading-5 text-[#bdb19e]"><strong className="text-[#c5a56e]">Esquema disponível:</strong> <code className="break-words">suspects(id INTEGER, name TEXT, age INTEGER, occupation TEXT)</code><p className="mt-1">Amostra: Laura Torres · 42 anos · Curadora.</p></div>
             <button type="button" onClick={runLesson} disabled={isLoading || Boolean(error) || !query.trim()} className="mt-4 w-full bg-[#7b2020] px-5 py-3 font-mono text-xs font-bold text-white transition hover:bg-[#963232] disabled:opacity-40 sm:w-auto">{isLoading ? 'PREPARANDO BANCO...' : 'EXECUTAR E VALIDAR →'}</button>
             {feedback && <p role="status" aria-live="polite" className="mt-4 border-l-2 border-[#c5a56e] bg-[#181714] p-3 text-sm leading-6 text-[#e6dfcc]">{feedback}</p>}
           </section>
