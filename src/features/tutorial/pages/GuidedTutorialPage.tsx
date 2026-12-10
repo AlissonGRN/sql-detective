@@ -4,6 +4,7 @@ import { QueryResults } from '../../gameplay/components/QueryResults'
 import { SqlBuilder } from '../../gameplay/components/SqlBuilder/SqlBuilder'
 import { useScenarioDatabase } from '../../gameplay/hooks/useScenarioDatabase'
 import { executeSelectQuery } from '../../gameplay/services/sqlEngine'
+import { getFriendlySqlError } from '../../gameplay/services/sqlErrorService'
 import { getInitialScenarioForCase } from '../../gameplay/services/scenarioService'
 import type { SqlPaletteConfig } from '../../../shared/types/gameplay'
 import type { SqlQueryResult } from '../../gameplay/types/query'
@@ -37,7 +38,7 @@ const steps: TutorialStep[] = [
       operators: [],
       values: [],
     },
-    validate: (query, result) => /\\bSELECT\\b/i.test(query) && /\\bFROM\\s+suspects\\b/i.test(query) && result.rows.length > 0,
+    validate: (query, result) => /\bSELECT\b/i.test(query) && /\bFROM\s+suspects\b/i.test(query) && result.rows.length > 0,
     success: 'Boa. SELECT escolheu a informação e FROM apontou a tabela onde ela está guardada.',
     hint: 'Sua consulta precisa começar escolhendo uma coluna com SELECT e depois indicar a tabela suspects com FROM.',
   },
@@ -54,7 +55,7 @@ const steps: TutorialStep[] = [
       operators: ['='],
       values: ["'Segurança'", "'Curadora'", "'Restauradora'"],
     },
-    validate: (query, result) => /\\bWHERE\\b/i.test(query) && /\\boccupation\\s*=\\s*'Segurança'/i.test(query) && result.rows.length > 0 && result.rows.length < 8,
+    validate: (query, result) => /\bWHERE\b/i.test(query) && /\boccupation\s*=\s*'Segurança'/i.test(query) && result.rows.length > 0 && result.rows.length < 8,
     success: 'Filtro aplicado. WHERE restringiu a busca e retornou apenas os registros que correspondem à condição.',
     hint: "Depois de FROM suspects, use WHERE para comparar a coluna occupation com o valor 'Segurança'.",
   },
@@ -72,7 +73,7 @@ const steps: TutorialStep[] = [
       values: ["'Segurança'"],
       symbols: [','],
     },
-    validate: (query, result) => /\\bWHERE\\b/i.test(query) && /\\bORDER\\s+BY\\s+age\\s+DESC\\b/i.test(query) && result.columns.includes('age') && result.rows.length > 0,
+    validate: (query, result) => /\bWHERE\b/i.test(query) && /\bORDER\s+BY\s+age\s+DESC\b/i.test(query) && result.columns.includes('age') && result.rows.length > 0,
     success: 'Consulta organizada. Você selecionou colunas, filtrou os registros e ordenou o resultado.',
     hint: 'Mantenha o filtro WHERE e acrescente ORDER BY age DESC. Inclua age entre as colunas selecionadas para conferir a ordem.',
   },
@@ -117,15 +118,8 @@ export function GuidedTutorialPage() {
       } else {
         setStepIndex(current => current + 1)
       }
-    } catch {
-      setQueryError({
-        title: 'Não foi possível executar a consulta',
-        message: 'O banco não conseguiu interpretar os blocos nesta ordem.',
-        clause: 'Consulta SQL',
-        suggestion: 'Confira a sequência dos blocos e se os nomes das colunas e valores correspondem aos disponíveis.',
-        severity: 'error',
-        source: 'syntax',
-      } as SqlDiagnostic)
+    } catch (cause: unknown) {
+      setQueryError(getFriendlySqlError(cause, query))
       setFeedback('A consulta tem um problema de montagem. Leia o diagnóstico e reorganize os blocos.')
     }
   }
