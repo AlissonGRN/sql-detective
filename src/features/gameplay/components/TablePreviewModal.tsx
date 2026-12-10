@@ -163,7 +163,7 @@ export function TablePreviewModal({
           </span>
 
           <span>
-            {table.rows.length} registros
+            {table.rows.length} registros · amostra dos primeiros {Math.min(5, table.rows.length)}
           </span>
         </div>
 
@@ -201,19 +201,14 @@ export function TablePreviewModal({
                         text-[#eee5d2]
                       "
                     >
-                      <div>
-                        {column.name}
+                      <div className="flex items-center gap-2">
+                        <span>{column.name}</span>
+                        <button type="button" onClick={() => void navigator.clipboard?.writeText(column.name)} title={`Copiar coluna ${column.name}`} aria-label={`Copiar nome da coluna ${column.name}`} className="rounded border border-white/20 px-1.5 py-0.5 text-[8px] text-[#eee5d2] hover:bg-white/10">COPIAR</button>
                       </div>
-
-                      <div
-                        className="
-                          mt-1
-                          text-[8px]
-                          font-normal
-                          text-neutral-500
-                        "
-                      >
-                        {column.type}
+                      <div className="mt-1 flex flex-wrap items-center gap-1 text-[8px] font-normal">
+                        <span className="text-neutral-400">{column.type}</span>
+                        {column.name.toLowerCase() === 'id' && <span className="border border-[#c5a56e]/60 px-1 text-[#e2c58d]">PK</span>}
+                        {column.name.toLowerCase().endsWith('_id') && column.name.toLowerCase() !== 'id' && <span className="border border-[#8ca47d]/60 px-1 text-[#b7c9ad]">FK</span>}
                       </div>
                     </th>
                   ),
@@ -222,7 +217,7 @@ export function TablePreviewModal({
             </thead>
 
             <tbody>
-              {table.rows.map(
+              {table.rows.slice(0, 5).map(
                 (row, rowIndex) => (
                   <tr
                     key={rowIndex}
